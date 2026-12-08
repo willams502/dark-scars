@@ -1119,7 +1119,7 @@
       HUB_NPCS.forEach((npc) => HADES_RENDER.drawNpcHD(ctx, npc, state.time));
       HADES_RENDER.drawLibrarianDeskHD(ctx, ARENA.w / 2, 236);
     } else {
-      pillars.forEach((p) => HADES_RENDER.drawPillarHD(ctx, p));
+      pillars.forEach((p) => HADES_RENDER.drawPillarHD(ctx, p, state.time));
 
       // Orbe de Bênção brilhante
       if (state.boonSpawned && !state.boonCollected) {
@@ -1150,30 +1150,10 @@
       }
     }
 
-    // Selos de Sangue ativos no chão
+    // Selos de Sangue ativos no chão (Círculo Isométrico estilo Hades II!)
     seals.forEach((s) => {
       const prog = 1 - s.timer / s.maxTimer;
-      HADES_RENDER.drawGlow(ctx, s.x, s.y, s.r * 1.35, '#ff2a3c', 0.25 + prog * 0.35);
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.beginPath();
-      ctx.arc(0, 0, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(217, 38, 56, ${0.12 + prog * 0.28})`;
-      ctx.fill();
-      ctx.strokeStyle = '#ff4d5a';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.rotate(state.time * 3.2);
-      ctx.beginPath();
-      for (let k = 0; k < 3; k++) {
-        const a = (Math.PI * 2 / 3) * k;
-        const px = Math.cos(a) * s.r * 0.74;
-        const py = Math.sin(a) * s.r * 0.74;
-        k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
+      HADES_RENDER.drawIsoSpellCircle(ctx, s.x, s.y, s.r, prog, state.time, '#ff2e7a', '#7cf3ff');
     });
 
     // Perigos telegrafados (Hank)
@@ -1196,18 +1176,8 @@
     // Inimigos HD
     enemies.forEach((e) => HADES_RENDER.drawEnemyHD(ctx, e, state.time, player.x));
 
-    // Projéteis brilhantes
-    projectiles.forEach((p) => {
-      HADES_RENDER.drawGlow(ctx, p.x, p.y, p.r * 3.2, p.color, 0.5);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.color;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * 0.45, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff';
-      ctx.fill();
-    });
+    // Projéteis cometa brilhantes (estilo Hades II)
+    projectiles.forEach((p) => HADES_RENDER.drawProjectileHD(ctx, p));
 
     // Jogador HD com capa, armas e afterimages
     const isMoving = keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD'] ||

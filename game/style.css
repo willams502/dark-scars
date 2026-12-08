@@ -486,22 +486,23 @@ kbd {
 .dialogue-container {
   display: flex;
   align-items: flex-end;
-  gap: 22px;
-  width: min(980px, 95vw);
+  gap: 20px;
+  width: min(1080px, 95vw);
 }
 
 .dialogue-portrait {
-  width: 210px;
-  height: 250px;
+  width: 280px;
+  height: 340px;
   flex-shrink: 0;
-  border-radius: 12px;
-  border: 2px solid var(--gold-dim);
-  background: radial-gradient(circle at 50% 35%, #261b2e, #0d0a12);
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75);
+  border-radius: 14px;
+  border: 3px solid var(--gold);
+  background: radial-gradient(circle at 50% 35%, #2b1d36, #0d0a12);
+  box-shadow: 0 14px 45px rgba(0, 0, 0, 0.85), 0 0 28px rgba(214, 178, 110, 0.25);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform: translateY(-6px);
 }
 
 .dialogue-portrait svg,

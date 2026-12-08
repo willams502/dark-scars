@@ -3,44 +3,14 @@
 // ============================================================================
 
 const PORTRAITS = {
-  avo: `
-    <svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="gAvo" cx="50%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="#4d2614"/><stop offset="100%" stop-color="#120a07"/>
-        </radialGradient>
-      </defs>
-      <rect width="200" height="240" fill="url(#gAvo)"/>
-      <circle cx="100" cy="95" r="46" fill="#d4a686"/>
-      <path d="M52 90 Q100 35 148 90 Q145 50 100 45 Q55 50 52 90Z" fill="#d8d4cf"/>
-      <path d="M62 118 Q100 175 138 118 Q125 148 100 152 Q75 148 62 118Z" fill="#e2ded9"/>
-      <circle cx="84" cy="94" r="4" fill="#2b1b12"/>
-      <circle cx="116" cy="94" r="4" fill="#2b1b12"/>
-      <path d="M90 116 Q100 123 112 115" stroke="#5e3a28" stroke-width="3" fill="none"/>
-      <path d="M35 240 Q45 165 100 162 Q155 165 165 240Z" fill="#3a231c"/>
-      <rect x="64" y="184" width="72" height="44" rx="4" fill="#5e3422" stroke="#d6b26e" stroke-width="2"/>
-      <line x1="100" y1="184" x2="100" y2="228" stroke="#d6b26e" stroke-width="2"/>
-    </svg>`,
-
-  neto: `
-    <svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
-      <rect width="200" height="240" fill="#1e130d"/>
-      <circle cx="100" cy="108" r="40" fill="#e0b596"/>
-      <path d="M58 102 Q72 56 100 60 Q130 56 142 102 Q125 78 100 80 Q75 78 58 102Z" fill="#3b261b"/>
-      <circle cx="86" cy="108" r="5" fill="#1c120d"/>
-      <circle cx="114" cy="108" r="5" fill="#1c120d"/>
-      <circle cx="88" cy="106" r="1.8" fill="#fff"/>
-      <circle cx="116" cy="106" r="1.8" fill="#fff"/>
-      <path d="M92 126 Q100 132 108 126" stroke="#704431" stroke-width="2.5" fill="none"/>
-      <path d="M48 240 Q58 168 100 166 Q142 168 152 240Z" fill="#4f3b2e"/>
-    </svg>`,
-
-  protagonista: `<img src="assets/portraits/protagonista.jpg" alt="Protagonista" />`,
-  zaliel: `<img src="assets/portraits/zaliel.jpg" alt="Zaliel" />`,
-  maya_branca: `<img src="assets/portraits/maya_branca.jpg" alt="Maya (Forma Feral)" />`,
-  maya: `<img src="assets/portraits/maya.jpg" alt="Maya" />`,
-  bibliotecaria: `<img src="assets/portraits/bibliotecaria.jpg" alt="Bibliotecária" />`,
-  hank: `<img src="assets/portraits/hank.jpg" alt="Hank" />`
+  avo: `<img src="assets/portraits/avo.jpg?v=7" alt="Avô" />`,
+  neto: `<img src="assets/portraits/neto.jpg?v=7" alt="Neto" />`,
+  protagonista: `<img src="assets/portraits/protagonista.jpg?v=7" alt="Protagonista" />`,
+  zaliel: `<img src="assets/portraits/zaliel.jpg?v=7" alt="Zaliel" />`,
+  maya_branca: `<img src="assets/portraits/maya_branca.jpg?v=7" alt="Maya (Forma Feral)" />`,
+  maya: `<img src="assets/portraits/maya.jpg?v=7" alt="Maya" />`,
+  bibliotecaria: `<img src="assets/portraits/bibliotecaria.jpg?v=7" alt="Bibliotecária" />`,
+  hank: `<img src="assets/portraits/hank.jpg?v=7" alt="Hank" />`
 };
 
 // ===== CENA DO PRÓLOGO (Adaptada do texto do usuário) =====

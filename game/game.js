@@ -96,6 +96,7 @@
   let particles = [];
   let floatingTexts = [];
   let pillars = [];
+  let afterimages = [];
 
   // Input
   const keys = {};
@@ -158,10 +159,16 @@
     };
   }
 
-  // ===== REDIMENSIONAMENTO =====
+  // ===== REDIMENSIONAMENTO (HiDPI HD) =====
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
   function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener('resize', resize);
   resize();
@@ -774,6 +781,7 @@
       player.dashTime -= dt;
       player.x += player.dashVx * dt;
       player.y += player.dashVy * dt;
+      afterimages.push({ x: player.x, y: player.y, life: 0.22, maxLife: 0.22 });
     } else {
       let mx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       let my = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
@@ -800,8 +808,8 @@
     // Câmera suave
     camera.x += (player.x - camera.x) * Math.min(1, dt * 8);
     camera.y += (player.y - camera.y) * Math.min(1, dt * 8);
-    mouse.worldX = mouse.x - canvas.width / 2 + camera.x;
-    mouse.worldY = mouse.y - canvas.height / 2 + camera.y;
+    mouse.worldX = mouse.x - viewW / 2 + camera.x;
+    mouse.worldY = mouse.y - viewH / 2 + camera.y;
 
     // Atualiza Selos de Sangue
     for (let i = seals.length - 1; i >= 0; i--) {
@@ -973,6 +981,7 @@
 
     // Atualiza efeitos visuais
     slashes = slashes.filter((s) => { s.life -= dt; return s.life > 0; });
+    afterimages = afterimages.filter((a) => { a.life -= dt; return a.life > 0; });
     particles = particles.filter((p) => {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -1088,185 +1097,76 @@
     }
   }
 
-  // ===== RENDERIZAÇÃO PIXEL ART =====
-  function getHdSprite(key) {
-    const img = PIXEL_SPRITES.png && PIXEL_SPRITES.png[key];
-    return (img && img.complete && img.naturalWidth > 0) ? img : null;
-  }
-
-  function drawPixelSprite(img, x, y, flipX = false, scale = 1, bob = 0, tilt = 0) {
-    ctx.save();
-    ctx.translate(Math.round(x), Math.round(y + bob));
-    if (tilt) ctx.rotate(tilt);
-    if (flipX) ctx.scale(-1, 1);
-    const w = Math.round((img.naturalWidth || img.width) * scale);
-    const h = Math.round((img.naturalHeight || img.height) * scale);
-    ctx.drawImage(img, Math.round(-w / 2), Math.round(-h / 2), w, h);
-    ctx.restore();
-  }
-
-  function drawCandelabra(x, y) {
-    // Base pixel art do candelabro + chama tremulante
-    ctx.fillStyle = '#8c703e';
-    ctx.fillRect(x - 4, y - 6, 8, 14);
-    ctx.fillRect(x - 10, y - 10, 20, 4);
-    ctx.fillStyle = '#e8dfc5';
-    ctx.fillRect(x - 9, y - 16, 4, 6);
-    ctx.fillRect(x - 2, y - 18, 4, 8);
-    ctx.fillRect(x + 5, y - 16, 4, 6);
-    const flick = Math.sin(state.time * 14 + x) > 0 ? 1 : 0;
-    ctx.fillStyle = '#ff9d2e';
-    ctx.fillRect(x - 9, y - 20 - flick, 4, 4);
-    ctx.fillRect(x - 2, y - 23 + flick, 4, 5);
-    ctx.fillRect(x + 5, y - 20 - flick, 4, 4);
-    ctx.fillStyle = 'rgba(255, 168, 60, 0.14)';
-    ctx.beginPath();
-    ctx.arc(x, y - 14, 34 + flick * 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
+  // ===== RENDERIZAÇÃO HD ESTILO HADES II =====
   function render() {
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#09080d';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = '#07060b';
+    ctx.fillRect(0, 0, viewW, viewH);
 
     ctx.save();
-    const sx = Math.round((Math.random() - 0.5) * state.shake);
-    const sy = Math.round((Math.random() - 0.5) * state.shake);
-    ctx.translate(Math.round(canvas.width / 2 - camera.x + sx), Math.round(canvas.height / 2 - camera.y + sy));
+    const sx = (Math.random() - 0.5) * state.shake;
+    const sy = (Math.random() - 0.5) * state.shake;
+    ctx.translate(viewW / 2 - camera.x + sx, viewH / 2 - camera.y + sy);
 
-    // Piso de pedra em tiles pixel art
-    const floorTile = state.roomIndex === 0
-      ? PIXEL_SPRITES.floorHub
-      : (state.roomIndex === 5 ? PIXEL_SPRITES.floorBoss : PIXEL_SPRITES.floorCombat);
+    // Arena 2.5D, mármore, mandala, estantes, braseiros e poeira arcana
+    HADES_RENDER.drawArena(ctx, ARENA, state.roomIndex, state.time);
 
-    for (let x = ARENA.pad; x < ARENA.w - ARENA.pad; x += 64) {
-      for (let y = ARENA.pad; y < ARENA.h - ARENA.pad; y += 64) {
-        const w = Math.min(64, ARENA.w - ARENA.pad - x);
-        const h = Math.min(64, ARENA.h - ARENA.pad - y);
-        ctx.drawImage(floorTile, 0, 0, w, h, x, y, w, h);
-      }
-    }
-
-    // Estantes de livros pixel art ao longo da parede superior
-    for (let x = ARENA.pad; x < ARENA.w - ARENA.pad - 32; x += 64) {
-      if (Math.abs(x + 32 - ARENA.w / 2) < 80) continue; // espaço para o portal
-      ctx.drawImage(PIXEL_SPRITES.bookshelf, x, ARENA.pad - 18);
-    }
-
-    // Moldura de pedra escura da sala
-    ctx.strokeStyle = '#3a2d45';
-    ctx.lineWidth = 12;
-    ctx.strokeRect(ARENA.pad, ARENA.pad, ARENA.w - ARENA.pad * 2, ARENA.h - ARENA.pad * 2);
-    ctx.strokeStyle = '#8c703e';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(ARENA.pad + 6, ARENA.pad + 6, ARENA.w - ARENA.pad * 2 - 12, ARENA.h - ARENA.pad * 2 - 12);
-
-    // Tapete central ornamentado
-    ctx.fillStyle = state.roomIndex === 5 ? 'rgba(180, 60, 20, 0.22)' : 'rgba(160, 24, 42, 0.22)';
-    ctx.fillRect(ARENA.w / 2 - 64, ARENA.pad + 10, 128, ARENA.h - ARENA.pad * 2 - 20);
-    ctx.strokeStyle = 'rgba(214, 178, 110, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(ARENA.w / 2 - 58, ARENA.pad + 16, 116, ARENA.h - ARENA.pad * 2 - 32);
-
-    // Candelabros pixel art nos cantos
-    drawCandelabra(ARENA.pad + 44, ARENA.pad + 48);
-    drawCandelabra(ARENA.w - ARENA.pad - 44, ARENA.pad + 48);
-    drawCandelabra(ARENA.pad + 44, ARENA.h - ARENA.pad - 36);
-    drawCandelabra(ARENA.w - ARENA.pad - 44, ARENA.h - ARENA.pad - 36);
-
-    // Elementos específicos do Hub
+    // Elementos específicos do Hub vs Combate
     if (state.roomIndex === 0) {
-      // Portão do Corredor do Meio
-      drawDoor(HUB_DOOR.x, HUB_DOOR.y, '#d92638', 'CORREDOR DO MEIO');
-
-      // NPCs em Pixel Art
-      HUB_NPCS.forEach((npc) => {
-        // Sombra no chão
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.beginPath();
-        ctx.ellipse(npc.x, npc.y + 26, 18, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        const hd = getHdSprite(npc.id);
-        const spr = hd || PIXEL_SPRITES[npc.id];
-        const bob = Math.sin(state.time * 3 + npc.x) * 1.8;
-        if (spr) drawPixelSprite(spr, npc.x, npc.y - (hd ? 12 : 0), false, hd ? 0.92 : 1.05, bob);
-
-        ctx.fillStyle = '#f2ece4';
-        ctx.font = 'bold 12px Segoe UI';
-        ctx.textAlign = 'center';
-        ctx.fillText(npc.name, npc.x, npc.y - (hd ? 56 : 34));
-      });
-
-      // Bancada de pedra negra da Bibliotecária (na frente dela)
-      ctx.fillStyle = '#0e0c14';
-      ctx.strokeStyle = '#d6b26e';
-      ctx.lineWidth = 2;
-      ctx.fillRect(ARENA.w / 2 - 86, 238, 172, 28);
-      ctx.strokeRect(ARENA.w / 2 - 86, 238, 172, 28);
-      // Papéis & pena em pixel art na bancada
-      ctx.fillStyle = '#e8dfc5';
-      ctx.fillRect(ARENA.w / 2 - 60, 244, 18, 14);
-      ctx.fillRect(ARENA.w / 2 + 34, 246, 22, 12);
-      ctx.fillStyle = '#8c1d2e';
-      ctx.fillRect(ARENA.w / 2 - 14, 243, 28, 16);
+      HADES_RENDER.drawPortalHD(ctx, HUB_DOOR.x, HUB_DOOR.y, '#d92638', 'CORREDOR DO MEIO', state.time);
+      HUB_NPCS.forEach((npc) => HADES_RENDER.drawNpcHD(ctx, npc, state.time));
+      HADES_RENDER.drawLibrarianDeskHD(ctx, ARENA.w / 2, 236);
     } else {
-      // Pilares pixel art
-      pillars.forEach((p) => {
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.fillRect(p.x - 26, p.y + 10, 52, 18);
-        ctx.fillStyle = '#2a2438';
-        ctx.fillRect(p.x - 24, p.y - 26, 48, 48);
-        ctx.fillStyle = '#3f3652';
-        ctx.fillRect(p.x - 28, p.y - 30, 56, 12);
-        ctx.strokeStyle = '#8c703e';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(p.x - 24, p.y - 26, 48, 48);
-      });
+      pillars.forEach((p) => HADES_RENDER.drawPillarHD(ctx, p));
 
-      // Orbe de Bênção
+      // Orbe de Bênção brilhante
       if (state.boonSpawned && !state.boonCollected) {
         const pulse = 1 + Math.sin(state.time * 5) * 0.12;
         const col = BOON_SOURCES[state.boonSourceKey].color;
+        HADES_RENDER.drawGlow(ctx, BOON_ORB.x, BOON_ORB.y, 68 * pulse, col, 0.5);
         ctx.beginPath();
-        ctx.arc(BOON_ORB.x, BOON_ORB.y, BOON_ORB.r * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = col + '44';
-        ctx.fill();
+        ctx.arc(BOON_ORB.x, BOON_ORB.y, 16 * pulse, 0, Math.PI * 2);
         ctx.fillStyle = col;
-        ctx.fillRect(BOON_ORB.x - 10, BOON_ORB.y - 10, 20, 20);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(BOON_ORB.x, BOON_ORB.y, 7, 0, Math.PI * 2);
         ctx.fillStyle = '#fff';
-        ctx.fillRect(BOON_ORB.x - 4, BOON_ORB.y - 4, 8, 8);
-        ctx.font = 'bold 12px Segoe UI';
+        ctx.fill();
+        ctx.fillStyle = '#fff5e4';
+        ctx.font = '700 12px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText('BÊNÇÃO [E]', BOON_ORB.x, BOON_ORB.y - 34);
       }
 
-      // Portal para a próxima sala
       if (state.roomCleared && state.boonCollected && state.roomIndex < 5) {
-        drawDoor(NEXT_DOOR.x, NEXT_DOOR.y, state.roomIndex === 4 ? '#f08a24' : '#4f7cff',
-          state.roomIndex === 4 ? 'ARQUIVOS SELADOS (HANK)' : 'PRÓXIMA CÂMARA');
+        HADES_RENDER.drawPortalHD(
+          ctx, NEXT_DOOR.x, NEXT_DOOR.y,
+          state.roomIndex === 4 ? '#f08a24' : '#4f7cff',
+          state.roomIndex === 4 ? 'ARQUIVOS SELADOS (HANK)' : 'PRÓXIMA CÂMARA',
+          state.time
+        );
       }
     }
 
     // Selos de Sangue ativos no chão
     seals.forEach((s) => {
       const prog = 1 - s.timer / s.maxTimer;
+      HADES_RENDER.drawGlow(ctx, s.x, s.y, s.r * 1.35, '#ff2a3c', 0.25 + prog * 0.35);
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.beginPath();
       ctx.arc(0, 0, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(217, 38, 56, ${0.15 + prog * 0.25})`;
+      ctx.fillStyle = `rgba(217, 38, 56, ${0.12 + prog * 0.28})`;
       ctx.fill();
-      ctx.strokeStyle = '#ff3b4d';
+      ctx.strokeStyle = '#ff4d5a';
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      ctx.rotate(state.time * 3);
+      ctx.rotate(state.time * 3.2);
       ctx.beginPath();
       for (let k = 0; k < 3; k++) {
         const a = (Math.PI * 2 / 3) * k;
-        const px = Math.cos(a) * s.r * 0.72;
-        const py = Math.sin(a) * s.r * 0.72;
+        const px = Math.cos(a) * s.r * 0.74;
+        const py = Math.sin(a) * s.r * 0.74;
         k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
       }
       ctx.closePath();
@@ -1277,6 +1177,7 @@
     // Perigos telegrafados (Hank)
     hazards.forEach((h) => {
       const prog = 1 - h.timer / h.maxTimer;
+      HADES_RENDER.drawGlow(ctx, h.x, h.y, h.r * 1.2, '#ff881c', 0.2 + prog * 0.3);
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(240, 138, 36, ${0.14 + prog * 0.35})`;
@@ -1290,136 +1191,81 @@
       ctx.stroke();
     });
 
-    // Inimigos em Pixel Art
-    const animFrame = Math.floor(state.time * 6) % 2;
-    enemies.forEach((e) => {
-      ctx.save();
-      // Sombra
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath();
-      ctx.ellipse(e.x, e.y + e.r * 0.75, e.r * 0.85, e.r * 0.35, 0, 0, Math.PI * 2);
-      ctx.fill();
+    // Inimigos HD
+    enemies.forEach((e) => HADES_RENDER.drawEnemyHD(ctx, e, state.time, player.x));
 
-      // Aura de status (sangramento / lentidão / fase 2 Hank)
-      if (e.bleed > 0 || e.slow > 0 || (e.type === 'hank' && e.phase === 2)) {
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.r + 6, 0, Math.PI * 2);
-        ctx.strokeStyle = e.bleed > 0 ? '#ff3b4d' : (e.slow > 0 ? '#6c8cff' : '#ff9626');
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-      }
-
-      const flip = player.x < e.x;
-      if (e.type === 'ink') {
-        drawPixelSprite(PIXEL_SPRITES.ink[animFrame], e.x, e.y, flip, 1);
-      } else if (e.type === 'tome') {
-        drawPixelSprite(PIXEL_SPRITES.tome[animFrame], e.x, e.y, flip, 1, Math.sin(state.time * 5 + e.x) * 4);
-      } else if (e.type === 'scribe') {
-        drawPixelSprite(PIXEL_SPRITES.scribe, e.x, e.y, flip, 1.15);
-      } else if (e.type === 'golem') {
-        const hdGolem = getHdSprite('golem');
-        const gBob = Math.sin(state.time * 4 + e.x) * 2.5;
-        drawPixelSprite(hdGolem || PIXEL_SPRITES.golem, e.x, e.y - (hdGolem ? 10 : 0), flip, hdGolem ? 0.95 : 1.15, gBob);
-      } else if (e.type === 'hank') {
-        const hdHank = getHdSprite('hank');
-        const hSpr = hdHank || PIXEL_SPRITES.hank[animFrame];
-        const hBob = Math.abs(Math.sin(state.time * 7)) * -4;
-        ctx.save();
-        ctx.translate(Math.round(e.x), Math.round(e.y - (hdHank ? 14 : 0) + hBob));
-        if (e.action === 'spin') ctx.rotate(state.time * 16);
-        if (flip && e.action !== 'spin') ctx.scale(-1, 1);
-        const hw = Math.round((hSpr.naturalWidth || hSpr.width) * (hdHank ? 0.95 : 1));
-        const hh = Math.round((hSpr.naturalHeight || hSpr.height) * (hdHank ? 0.95 : 1));
-        ctx.drawImage(hSpr, Math.round(-hw / 2), Math.round(-hh / 2), hw, hh);
-        ctx.restore();
-      }
-
-      // Barra de vida sobre inimigos comuns / mini-boss
-      if (!e.isBoss) {
-        const bw = e.r * 2.2;
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(e.x - bw / 2, e.y - e.r - 16, bw, 5);
-        ctx.fillStyle = '#e63946';
-        ctx.fillRect(e.x - bw / 2, e.y - e.r - 16, bw * clamp(e.hp / e.maxHp, 0, 1), 5);
-      }
-      ctx.restore();
-    });
-
-    // Projéteis pixelados
+    // Projéteis brilhantes
     projectiles.forEach((p) => {
+      HADES_RENDER.drawGlow(ctx, p.x, p.y, p.r * 3.2, p.color, 0.5);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
-      ctx.fillRect(Math.round(p.x - p.r), Math.round(p.y - p.r), p.r * 2, p.r * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 0.45, 0, Math.PI * 2);
       ctx.fillStyle = '#fff';
-      ctx.fillRect(Math.round(p.x - p.r / 2), Math.round(p.y - p.r / 2), p.r, p.r);
+      ctx.fill();
     });
 
-    // Jogador em Pixel Art
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath();
-    ctx.ellipse(player.x, player.y + 24, 16, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (player.invuln > 0 && Math.floor(state.time * 20) % 2 === 0) ctx.globalAlpha = 0.55;
+    // Jogador HD com capa, armas e afterimages
     const isMoving = keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD'] ||
       keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'];
-    const pFrame = isMoving ? animFrame : 0;
-    const pFlip = Math.cos(player.angle) < 0;
-    const hdPlayer = getHdSprite('player');
-    const pBob = isMoving ? Math.abs(Math.sin(state.time * 14)) * -5 : Math.sin(state.time * 3) * 1.2;
-    const pTilt = isMoving ? Math.sin(state.time * 14) * 0.08 : 0;
-    drawPixelSprite(hdPlayer || PIXEL_SPRITES.player[pFrame], player.x, player.y - (hdPlayer ? 12 : 0), pFlip, hdPlayer ? 0.92 : 1.05, pBob, pTilt);
+    HADES_RENDER.drawHeroHD(ctx, player, state.time, isMoving, afterimages);
 
-    if (player.shieldActive > 0) {
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, 28, player.angle - 1.1, player.angle + 1.1);
-      ctx.strokeStyle = player.inkShield ? '#5f87ff' : '#ffd166';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Cortes da Espada / Onda do Escudo
+    // Cortes brilhantes da Espada / Escudo (aditivo estilo Hades II)
     slashes.forEach((s) => {
       const alpha = s.life / s.maxLife;
       ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.translate(s.x, s.y);
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, s.radius, s.angle - s.arc / 2, s.angle + s.arc / 2);
       ctx.closePath();
       ctx.fillStyle = s.color;
-      ctx.globalAlpha = alpha * 0.35;
+      ctx.globalAlpha = alpha * 0.32;
       ctx.fill();
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.arc(0, 0, s.radius, s.angle - s.arc / 2, s.angle + s.arc / 2);
+      ctx.stroke();
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 10;
+      ctx.globalAlpha = alpha * 0.55;
       ctx.stroke();
       ctx.restore();
     });
 
-    // Partículas quadradas (Pixel Art)
+    // Partículas luminosas suaves
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     particles.forEach((p) => {
       ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
       ctx.fillStyle = p.color;
-      const sz = Math.max(2, Math.round(p.size * 1.4));
-      ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
     });
-    ctx.globalAlpha = 1;
+    ctx.restore();
 
     // Textos flutuantes
     floatingTexts.forEach((f) => {
       ctx.globalAlpha = clamp(f.life / f.maxLife, 0, 1);
-      ctx.font = `bold ${f.size}px Segoe UI`;
+      ctx.font = `800 ${f.size}px Georgia, serif`;
       ctx.textAlign = 'center';
+      ctx.fillStyle = '#000';
+      ctx.fillText(f.text, f.x + 1.5, f.y + 1.5);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, f.x, f.y);
     });
     ctx.globalAlpha = 1;
 
     ctx.restore();
+
+    // Vinheta cinematográfica
+    HADES_RENDER.drawVignette(ctx, viewW, viewH, player.hp / player.maxHp);
   }
 
   function drawDoor(x, y, color, label) {

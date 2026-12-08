@@ -195,8 +195,8 @@ export class LevelScene extends Phaser.Scene {
     SFX.slam();
     this.burst(this.craterX, this.craterY - 10, 0xc9b458, 26, 1.3);
 
-    this.zalielNpc = this.add.image(this.craterX, this.craterY + 60, 'zaliel')
-      .setOrigin(0.5, 1).setScale(0.62).setFlipX(true).setDepth(45);
+    this.zalielNpc = this.add.sprite(this.craterX, this.craterY + 60, 'zaliel_sheet', 0)
+      .setOrigin(0.5, 0.98).setScale(1.28).setFlipX(true).setDepth(45).play('z_idle');
     this.tweens.add({
       targets: this.zalielNpc, y: this.craterY, duration: 700, ease: 'Back.out',
       onComplete: () => {
@@ -236,8 +236,8 @@ export class LevelScene extends Phaser.Scene {
     const [mx, my] = this.def.marks.maya;
     const [px, py] = this.def.marks.portal;
 
-    this.zalielNpc = this.add.image(zx * TILE, zy * TILE, 'zaliel').setOrigin(0.5, 1).setScale(0.62).setDepth(45);
-    this.mayaNpc = this.add.image(mx * TILE, my * TILE, 'maya').setOrigin(0.5, 1).setScale(0.62).setTint(0xd8e0ff).setDepth(45);
+    this.zalielNpc = this.add.sprite(zx * TILE, zy * TILE, 'zaliel_sheet', 0).setOrigin(0.5, 0.98).setScale(1.28).setDepth(45).play('z_idle');
+    this.mayaNpc = this.add.sprite(mx * TILE, my * TILE, 'maya_sheet', 0).setOrigin(0.5, 0.98).setScale(1.25).setTint(0xd8e0ff).setDepth(45).play('m_idle');
     this.portalFx = this.add.image(px * TILE, py * TILE - 110, 'portal').setBlendMode('ADD').setScale(0.9).setDepth(30);
     this.tweens.add({ targets: this.portalFx, scaleX: 1.05, scaleY: 0.95, duration: 900, yoyo: true, repeat: -1 });
 
@@ -292,8 +292,8 @@ export class LevelScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(25);
 
     // Bibliotecária atrás da bancada
-    this.librarianNpc = this.add.image(librarian[0] * TILE, librarian[1] * TILE - 24, 'bibliotecaria')
-      .setOrigin(0.5, 1).setScale(0.6).setDepth(22);
+    this.librarianNpc = this.add.sprite(librarian[0] * TILE, librarian[1] * TILE - 24, 'elfa_sheet', 0)
+      .setOrigin(0.5, 0.98).setScale(1.28).setDepth(22).play('e_idle');
     this.add.image(desk[0] * TILE, desk[1] * TILE, 'desk').setOrigin(0.5, 1).setDepth(25);
 
     this.time.delayedCall(200, () => {
@@ -301,8 +301,8 @@ export class LevelScene extends Phaser.Scene {
     });
 
     if (!State.flag('hall_intro_done')) {
-      this.zalielNpc = this.add.image(11 * TILE, 15 * TILE, 'zaliel').setOrigin(0.5, 1).setScale(0.62).setDepth(44);
-      this.mayaNpc = this.add.image(13 * TILE, 15 * TILE, 'maya').setOrigin(0.5, 1).setScale(0.62).setTint(0xd8e0ff).setDepth(44);
+      this.zalielNpc = this.add.sprite(11 * TILE, 15 * TILE, 'zaliel_sheet', 0).setOrigin(0.5, 0.98).setScale(1.28).setDepth(44).play('z_idle');
+      this.mayaNpc = this.add.sprite(13 * TILE, 15 * TILE, 'maya_sheet', 0).setOrigin(0.5, 0.98).setScale(1.25).setTint(0xd8e0ff).setDepth(44).play('m_idle');
       this.player.locked = true;
       this.time.delayedCall(700, () => {
         this.runDialogue(DIALOGUES.hall_intro, () => {
@@ -334,7 +334,7 @@ export class LevelScene extends Phaser.Scene {
         });
       }
       if (this.fromDeath) {
-        this.zalielNpc = this.add.image(31 * TILE, 15 * TILE, 'zaliel').setOrigin(0.5, 1).setScale(0.62).setFlipX(true).setDepth(30);
+        this.zalielNpc = this.add.sprite(31 * TILE, 15 * TILE, 'zaliel_sheet', 0).setOrigin(0.5, 0.98).setScale(1.28).setFlipX(true).setDepth(30).play('z_idle');
         this.burst(this.player.x, this.player.y - 40, 0xff3346, 26, 1.2);
         this.runDialogue(DIALOGUES.hall_return_death);
       }
@@ -381,7 +381,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Evento Maya (sala de descanso)
     const [mx, my] = this.def.marks.mayaEvent;
-    this.mayaEventNpc = this.add.image(mx * TILE, my * TILE, 'maya').setOrigin(0.5, 1).setScale(0.62).setFlipX(true).setDepth(35);
+    this.mayaEventNpc = this.add.sprite(mx * TILE, my * TILE, 'maya_sheet', 0).setOrigin(0.5, 0.98).setScale(1.25).setFlipX(true).setDepth(35).play('m_idle');
     this.addInteractable(mx * TILE, my * TILE - 50, 100, '[E] Falar com Maya (Bênção / Cura)', () => {
       if (this.mayaHealed) return;
       this.mayaHealed = true;
@@ -396,8 +396,8 @@ export class LevelScene extends Phaser.Scene {
     // Evento Projeção de Zaliel
     const [zx, zy] = this.def.marks.zalielEvent;
     this.add.image(zx * TILE, zy * TILE - 4, 'circle_arcane').setScale(0.6).setAlpha(0.7).setBlendMode('ADD').setDepth(22);
-    this.zalielProj = this.add.image(zx * TILE, zy * TILE, 'zaliel').setOrigin(0.5, 1).setScale(0.62).setFlipX(true)
-      .setTint(0xff5a66).setAlpha(0.62).setDepth(35);
+    this.zalielProj = this.add.sprite(zx * TILE, zy * TILE, 'zaliel_sheet', 0).setOrigin(0.5, 0.98).setScale(1.28).setFlipX(true)
+      .setTint(0xff5a66).setAlpha(0.62).setDepth(35).play('z_idle');
     this.addInteractable(zx * TILE, zy * TILE - 50, 100, '[E] Tocar o Selo Ressonante de Zaliel', () => {
       if (this.zalielBlessed) return;
       this.zalielBlessed = true;
@@ -538,8 +538,8 @@ export class LevelScene extends Phaser.Scene {
 
         this.time.delayedCall(600, () => {
           SFX.portal();
-          this.add.image(cx - 80, hank.y, 'zaliel').setOrigin(0.5, 1).setScale(0.62).setDepth(45);
-          this.add.image(cx - 140, hank.y, 'maya').setOrigin(0.5, 1).setScale(0.62).setDepth(45);
+          this.add.sprite(cx - 80, hank.y, 'zaliel_sheet', 0).setOrigin(0.5, 0.98).setScale(1.28).setDepth(45).play('z_idle');
+          this.add.sprite(cx - 140, hank.y, 'maya_sheet', 0).setOrigin(0.5, 0.98).setScale(1.25).setDepth(45).play('m_idle');
           this.runDialogue(DIALOGUES.hank_victory, () => {
             State.setFlag('hank_defeated');
             circle.destroy();
@@ -640,7 +640,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   afterImage(sprite, tint = 0xb8222f) {
-    const g = this.add.image(sprite.x, sprite.y, sprite.texture.key)
+    const g = this.add.image(sprite.x, sprite.y, sprite.texture.key, sprite.frame?.name)
       .setOrigin(sprite.originX, sprite.originY)
       .setScale(sprite.scaleX, sprite.scaleY)
       .setFlipX(sprite.flipX)

@@ -2,19 +2,19 @@ import Phaser from 'phaser';
 import { SFX } from '../core/audio.js';
 import { State } from '../core/state.js';
 
-const SCALE = 0.78;
+const SCALE = 1.25;
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y) {
-    super(scene, x, y, 'player_anim', 0);
+    super(scene, x, y, 'player_sheet', 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setScale(SCALE);
-    this.setOrigin(0.46, 0.95);
-    this.body.setSize(34, 96).setOffset(48, 46);
+    this.setOrigin(0.5, 0.98);
+    this.body.setSize(32, 76).setOffset(94, 34);
     this.body.setMaxVelocity(900, 1100);
     this.setDepth(50);
-    this.play('p_idle');
+    this.play('ps_idle');
 
     this.facing = 1;
     this.state = 'idle';
@@ -161,12 +161,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.landSquash = Math.max(0, (this.landSquash || 0) - dt * 6);
     this.stretch = Math.max(0, (this.stretch || 0) - dt * 5);
 
-    let anim = 'p_idle';
-    if (this.dashTime > 0) anim = 'p_dash';
-    else if (this.attackTime > 0) anim = `p_attack${this.attackStep || 1}`;
-    else if (this.shielding) anim = 'p_shield';
-    else if (!ground) anim = vy < 0 ? 'p_jump' : 'p_fall';
-    else if (Math.abs(vx) > 25) anim = 'p_run';
+    let anim = 'ps_idle';
+    if (this.dashTime > 0) anim = 'ps_dash';
+    else if (this.attackTime > 0) anim = `ps_attack${this.attackStep || 1}`;
+    else if (this.shielding) anim = 'ps_shield';
+    else if (!ground) anim = vy < 0 ? 'ps_jump' : 'ps_fall';
+    else if (Math.abs(vx) > 25) anim = 'ps_run';
 
     if (this.anims.currentAnim?.key !== anim) this.play(anim, true);
 
@@ -176,9 +176,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     sx *= 1 - this.stretch * 0.05;
 
     this.setScale(sx, sy);
-    this.setRotation(0);
+    this.setRotation(anim === 'ps_run' ? this.facing * 0.04 : 0);
     this.setFlipX(this.facing < 0);
-    this.setOrigin(this.facing < 0 ? 0.54 : 0.46, 0.95);
+    this.setOrigin(0.5, 0.98);
 
     // piscar com invulnerabilidade
     if (this.invuln > 0 && this.dashTime <= 0) this.setAlpha(Math.floor(this.invuln / 70) % 2 ? 0.35 : 1);

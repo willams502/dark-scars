@@ -1088,79 +1088,134 @@
     }
   }
 
-  // ===== RENDERIZAÇÃO =====
+  // ===== RENDERIZAÇÃO PIXEL ART =====
+  function drawPixelSprite(img, x, y, flipX = false, scale = 1, bob = 0) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y + bob));
+    if (flipX) ctx.scale(-1, 1);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  function drawCandelabra(x, y) {
+    // Base pixel art do candelabro + chama tremulante
+    ctx.fillStyle = '#8c703e';
+    ctx.fillRect(x - 4, y - 6, 8, 14);
+    ctx.fillRect(x - 10, y - 10, 20, 4);
+    ctx.fillStyle = '#e8dfc5';
+    ctx.fillRect(x - 9, y - 16, 4, 6);
+    ctx.fillRect(x - 2, y - 18, 4, 8);
+    ctx.fillRect(x + 5, y - 16, 4, 6);
+    const flick = Math.sin(state.time * 14 + x) > 0 ? 1 : 0;
+    ctx.fillStyle = '#ff9d2e';
+    ctx.fillRect(x - 9, y - 20 - flick, 4, 4);
+    ctx.fillRect(x - 2, y - 23 + flick, 4, 5);
+    ctx.fillRect(x + 5, y - 20 - flick, 4, 4);
+    ctx.fillStyle = 'rgba(255, 168, 60, 0.14)';
+    ctx.beginPath();
+    ctx.arc(x, y - 14, 34 + flick * 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function render() {
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#09080d';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.save();
-    const sx = (Math.random() - 0.5) * state.shake;
-    const sy = (Math.random() - 0.5) * state.shake;
-    ctx.translate(canvas.width / 2 - camera.x + sx, canvas.height / 2 - camera.y + sy);
+    const sx = Math.round((Math.random() - 0.5) * state.shake);
+    const sy = Math.round((Math.random() - 0.5) * state.shake);
+    ctx.translate(Math.round(canvas.width / 2 - camera.x + sx), Math.round(canvas.height / 2 - camera.y + sy));
 
-    // Piso da Biblioteca
-    ctx.fillStyle = state.roomIndex === 0 ? '#161321' : '#14111c';
-    ctx.fillRect(ARENA.pad, ARENA.pad, ARENA.w - ARENA.pad * 2, ARENA.h - ARENA.pad * 2);
+    // Piso de pedra em tiles pixel art
+    const floorTile = state.roomIndex === 0
+      ? PIXEL_SPRITES.floorHub
+      : (state.roomIndex === 5 ? PIXEL_SPRITES.floorBoss : PIXEL_SPRITES.floorCombat);
 
-    // Ladrilhos de pedra
-    ctx.strokeStyle = 'rgba(214, 178, 110, 0.06)';
-    ctx.lineWidth = 1;
-    for (let x = ARENA.pad; x <= ARENA.w - ARENA.pad; x += 64) {
-      ctx.beginPath(); ctx.moveTo(x, ARENA.pad); ctx.lineTo(x, ARENA.h - ARENA.pad); ctx.stroke();
+    for (let x = ARENA.pad; x < ARENA.w - ARENA.pad; x += 64) {
+      for (let y = ARENA.pad; y < ARENA.h - ARENA.pad; y += 64) {
+        const w = Math.min(64, ARENA.w - ARENA.pad - x);
+        const h = Math.min(64, ARENA.h - ARENA.pad - y);
+        ctx.drawImage(floorTile, 0, 0, w, h, x, y, w, h);
+      }
     }
-    for (let y = ARENA.pad; y <= ARENA.h - ARENA.pad; y += 64) {
-      ctx.beginPath(); ctx.moveTo(ARENA.pad, y); ctx.lineTo(ARENA.w - ARENA.pad, y); ctx.stroke();
+
+    // Estantes de livros pixel art ao longo da parede superior
+    for (let x = ARENA.pad; x < ARENA.w - ARENA.pad - 32; x += 64) {
+      if (Math.abs(x + 32 - ARENA.w / 2) < 80) continue; // espaço para o portal
+      ctx.drawImage(PIXEL_SPRITES.bookshelf, x, ARENA.pad - 18);
     }
 
-    // Estantes nas paredes (moldura)
+    // Moldura de pedra escura da sala
     ctx.strokeStyle = '#3a2d45';
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 12;
     ctx.strokeRect(ARENA.pad, ARENA.pad, ARENA.w - ARENA.pad * 2, ARENA.h - ARENA.pad * 2);
     ctx.strokeStyle = '#8c703e';
     ctx.lineWidth = 2;
-    ctx.strokeRect(ARENA.pad + 8, ARENA.pad + 8, ARENA.w - ARENA.pad * 2 - 16, ARENA.h - ARENA.pad * 2 - 16);
+    ctx.strokeRect(ARENA.pad + 6, ARENA.pad + 6, ARENA.w - ARENA.pad * 2 - 12, ARENA.h - ARENA.pad * 2 - 12);
 
-    // Tapete central
-    ctx.fillStyle = state.roomIndex === 5 ? 'rgba(180, 60, 20, 0.14)' : 'rgba(160, 24, 42, 0.14)';
-    ctx.fillRect(ARENA.w / 2 - 65, ARENA.pad + 10, 130, ARENA.h - ARENA.pad * 2 - 20);
+    // Tapete central ornamentado
+    ctx.fillStyle = state.roomIndex === 5 ? 'rgba(180, 60, 20, 0.22)' : 'rgba(160, 24, 42, 0.22)';
+    ctx.fillRect(ARENA.w / 2 - 64, ARENA.pad + 10, 128, ARENA.h - ARENA.pad * 2 - 20);
+    ctx.strokeStyle = 'rgba(214, 178, 110, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(ARENA.w / 2 - 58, ARENA.pad + 16, 116, ARENA.h - ARENA.pad * 2 - 32);
+
+    // Candelabros pixel art nos cantos
+    drawCandelabra(ARENA.pad + 44, ARENA.pad + 48);
+    drawCandelabra(ARENA.w - ARENA.pad - 44, ARENA.pad + 48);
+    drawCandelabra(ARENA.pad + 44, ARENA.h - ARENA.pad - 36);
+    drawCandelabra(ARENA.w - ARENA.pad - 44, ARENA.h - ARENA.pad - 36);
 
     // Elementos específicos do Hub
     if (state.roomIndex === 0) {
-      // Bancada de pedra negra da Bibliotecária
-      ctx.fillStyle = '#0e0c14';
-      ctx.strokeStyle = '#d6b26e';
-      ctx.lineWidth = 2;
-      ctx.fillRect(ARENA.w / 2 - 90, 232, 180, 34);
-      ctx.strokeRect(ARENA.w / 2 - 90, 232, 180, 34);
-
       // Portão do Corredor do Meio
       drawDoor(HUB_DOOR.x, HUB_DOOR.y, '#d92638', 'CORREDOR DO MEIO');
 
-      // NPCs
+      // NPCs em Pixel Art
       HUB_NPCS.forEach((npc) => {
+        // Sombra no chão
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.beginPath();
-        ctx.arc(npc.x, npc.y, npc.r, 0, Math.PI * 2);
-        ctx.fillStyle = npc.color;
+        ctx.ellipse(npc.x, npc.y + 20, 16, 7, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+
+        const spr = PIXEL_SPRITES[npc.id];
+        const bob = Math.sin(state.time * 3 + npc.x) * 1.5;
+        if (spr) drawPixelSprite(spr, npc.x, npc.y, false, 1.05, bob);
 
         ctx.fillStyle = '#f2ece4';
         ctx.font = 'bold 12px Segoe UI';
         ctx.textAlign = 'center';
-        ctx.fillText(npc.name, npc.x, npc.y - 30);
+        ctx.fillText(npc.name, npc.x, npc.y - 34);
       });
+
+      // Bancada de pedra negra da Bibliotecária (na frente dela)
+      ctx.fillStyle = '#0e0c14';
+      ctx.strokeStyle = '#d6b26e';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ARENA.w / 2 - 86, 238, 172, 28);
+      ctx.strokeRect(ARENA.w / 2 - 86, 238, 172, 28);
+      // Papéis & pena em pixel art na bancada
+      ctx.fillStyle = '#e8dfc5';
+      ctx.fillRect(ARENA.w / 2 - 60, 244, 18, 14);
+      ctx.fillRect(ARENA.w / 2 + 34, 246, 22, 12);
+      ctx.fillStyle = '#8c1d2e';
+      ctx.fillRect(ARENA.w / 2 - 14, 243, 28, 16);
     } else {
-      // Pilares
+      // Pilares pixel art
       pillars.forEach((p) => {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#241f30';
-        ctx.fill();
-        ctx.strokeStyle = '#756248';
-        ctx.lineWidth = 3;
-        ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(p.x - 26, p.y + 10, 52, 18);
+        ctx.fillStyle = '#2a2438';
+        ctx.fillRect(p.x - 24, p.y - 26, 48, 48);
+        ctx.fillStyle = '#3f3652';
+        ctx.fillRect(p.x - 28, p.y - 30, 56, 12);
+        ctx.strokeStyle = '#8c703e';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x - 24, p.y - 26, 48, 48);
       });
 
       // Orbe de Bênção
@@ -1171,11 +1226,10 @@
         ctx.arc(BOON_ORB.x, BOON_ORB.y, BOON_ORB.r * pulse, 0, Math.PI * 2);
         ctx.fillStyle = col + '44';
         ctx.fill();
-        ctx.beginPath();
-        ctx.arc(BOON_ORB.x, BOON_ORB.y, 15, 0, Math.PI * 2);
         ctx.fillStyle = col;
-        ctx.fill();
+        ctx.fillRect(BOON_ORB.x - 10, BOON_ORB.y - 10, 20, 20);
         ctx.fillStyle = '#fff';
+        ctx.fillRect(BOON_ORB.x - 4, BOON_ORB.y - 4, 8, 8);
         ctx.font = 'bold 12px Segoe UI';
         ctx.textAlign = 'center';
         ctx.fillText('BÊNÇÃO [E]', BOON_ORB.x, BOON_ORB.y - 34);
@@ -1200,7 +1254,6 @@
       ctx.strokeStyle = '#ff3b4d';
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      // Triângulo arcano girando
       ctx.rotate(state.time * 3);
       ctx.beginPath();
       for (let k = 0; k < 3; k++) {
@@ -1230,63 +1283,84 @@
       ctx.stroke();
     });
 
-    // Inimigos
+    // Inimigos em Pixel Art
+    const animFrame = Math.floor(state.time * 6) % 2;
     enemies.forEach((e) => {
       ctx.save();
+      // Sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-      ctx.fillStyle = e.color;
+      ctx.ellipse(e.x, e.y + e.r * 0.75, e.r * 0.85, e.r * 0.35, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = e.bleed > 0 ? '#ff3b4d' : (e.slow > 0 ? '#6c8cff' : '#111');
-      ctx.lineWidth = e.isBoss ? 4 : 2.5;
-      ctx.stroke();
+
+      // Aura de status (sangramento / lentidão / fase 2 Hank)
+      if (e.bleed > 0 || e.slow > 0 || (e.type === 'hank' && e.phase === 2)) {
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = e.bleed > 0 ? '#ff3b4d' : (e.slow > 0 ? '#6c8cff' : '#ff9626');
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      const flip = player.x < e.x;
+      if (e.type === 'ink') {
+        drawPixelSprite(PIXEL_SPRITES.ink[animFrame], e.x, e.y, flip, 1);
+      } else if (e.type === 'tome') {
+        drawPixelSprite(PIXEL_SPRITES.tome[animFrame], e.x, e.y, flip, 1, Math.sin(state.time * 5 + e.x) * 4);
+      } else if (e.type === 'scribe') {
+        drawPixelSprite(PIXEL_SPRITES.scribe, e.x, e.y, flip, 1.15);
+      } else if (e.type === 'golem') {
+        drawPixelSprite(PIXEL_SPRITES.golem, e.x, e.y, flip, 1.15);
+      } else if (e.type === 'hank') {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        if (e.action === 'spin') ctx.rotate(state.time * 16);
+        const hSpr = PIXEL_SPRITES.hank[animFrame];
+        if (flip && e.action !== 'spin') ctx.scale(-1, 1);
+        ctx.drawImage(hSpr, -hSpr.width / 2, -hSpr.height / 2);
+        ctx.restore();
+      }
 
       // Barra de vida sobre inimigos comuns / mini-boss
       if (!e.isBoss) {
         const bw = e.r * 2.2;
-        ctx.fillStyle = 'rgba(0,0,0,0.7)';
-        ctx.fillRect(e.x - bw / 2, e.y - e.r - 12, bw, 5);
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(e.x - bw / 2, e.y - e.r - 16, bw, 5);
         ctx.fillStyle = '#e63946';
-        ctx.fillRect(e.x - bw / 2, e.y - e.r - 12, bw * clamp(e.hp / e.maxHp, 0, 1), 5);
-      }
-      if (e.type === 'hank') {
-        // Visual do martelo-machado girando
-        ctx.rotate(e.action === 'spin' ? state.time * 18 : 0);
-        ctx.fillStyle = '#ffd166';
-        ctx.fillRect(e.r - 4, -6, 26, 12);
+        ctx.fillRect(e.x - bw / 2, e.y - e.r - 16, bw * clamp(e.hp / e.maxHp, 0, 1), 5);
       }
       ctx.restore();
     });
 
-    // Projéteis
+    // Projéteis pixelados
     projectiles.forEach((p) => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.fillRect(Math.round(p.x - p.r), Math.round(p.y - p.r), p.r * 2, p.r * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.round(p.x - p.r / 2), Math.round(p.y - p.r / 2), p.r, p.r);
     });
 
-    // Jogador (com Espada & Escudo)
+    // Jogador em Pixel Art
     ctx.save();
-    ctx.translate(player.x, player.y);
-    if (player.invuln > 0 && Math.floor(state.time * 20) % 2 === 0) ctx.globalAlpha = 0.55;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
-    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
-    ctx.fillStyle = '#3b3552';
+    ctx.ellipse(player.x, player.y + 20, 15, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#f2ece4';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
 
-    // Escudo na mão esquerda + Espada na direita
-    ctx.rotate(player.angle);
-    ctx.fillStyle = player.shieldActive > 0 ? '#ffd166' : '#a88c52';
-    ctx.fillRect(6, -18, 7, 16);
-    ctx.fillStyle = '#e8eef7';
-    ctx.fillRect(8, 6, 22, 4);
+    if (player.invuln > 0 && Math.floor(state.time * 20) % 2 === 0) ctx.globalAlpha = 0.55;
+    const isMoving = keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD'] ||
+      keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'];
+    const pFrame = isMoving ? animFrame : 0;
+    const pFlip = Math.cos(player.angle) < 0;
+    drawPixelSprite(PIXEL_SPRITES.player[pFrame], player.x, player.y, pFlip, 1.05);
+
+    if (player.shieldActive > 0) {
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, 28, player.angle - 1.1, player.angle + 1.1);
+      ctx.strokeStyle = player.inkShield ? '#5f87ff' : '#ffd166';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
     ctx.restore();
 
     // Cortes da Espada / Onda do Escudo
@@ -1310,13 +1384,12 @@
       ctx.restore();
     });
 
-    // Partículas
+    // Partículas quadradas (Pixel Art)
     particles.forEach((p) => {
       ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      const sz = Math.max(2, Math.round(p.size * 1.4));
+      ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
     });
     ctx.globalAlpha = 1;
 

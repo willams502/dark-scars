@@ -2,18 +2,19 @@ import Phaser from 'phaser';
 import { SFX } from '../core/audio.js';
 import { State } from '../core/state.js';
 
-const SCALE = 0.6;
+const SCALE = 0.78;
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y) {
-    super(scene, x, y, 'player');
+    super(scene, x, y, 'player_anim', 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setScale(SCALE);
-    this.setOrigin(0.5, 1);
-    this.body.setSize(40, 128).setOffset(19, 20);
+    this.setOrigin(0.46, 0.95);
+    this.body.setSize(34, 96).setOffset(48, 46);
     this.body.setMaxVelocity(900, 1100);
     this.setDepth(50);
+    this.play('p_idle');
 
     this.facing = 1;
     this.state = 'idle';
@@ -156,36 +157,28 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   animate(dt, ground) {
     const vx = this.body.velocity.x;
     const vy = this.body.velocity.y;
-    let sx = SCALE, sy = SCALE, rot = 0;
+    let sx = SCALE, sy = SCALE;
     this.landSquash = Math.max(0, (this.landSquash || 0) - dt * 6);
     this.stretch = Math.max(0, (this.stretch || 0) - dt * 5);
 
-    if (this.dashTime > 0) {
-      sx *= 1.18; sy *= 0.86; rot = this.facing * 0.18;
-    } else if (!ground) {
-      if (vy < 0) { sy *= 1.06; sx *= 0.95; } else { sy *= 0.98; sx *= 1.02; }
-      rot = this.facing * Phaser.Math.Clamp(vx / 3000, -0.08, 0.08);
-    } else if (Math.abs(vx) > 30) {
-      const b = Math.sin(this.animT * 18);
-      sy *= 1 + b * 0.035; sx *= 1 - b * 0.02;
-      rot = this.facing * 0.07 + b * 0.025;
-    } else {
-      const b = Math.sin(this.animT * 3);
-      sy *= 1 + b * 0.012;
-    }
-    if (this.attackTime > 0) {
-      const total = this.attackStep === 3 ? 340 : 250;
-      const p = 1 - this.attackTime / total;
-      rot = this.facing * (p < 0.3 ? -0.15 : 0.22 * (1 - p));
-      if (this.attackStep === 3) { sx *= 1.06; }
-    }
-    if (this.shielding) { rot = -this.facing * 0.05; sy *= 0.97; }
-    sy *= 1 - this.landSquash * 0.18; sx *= 1 + this.landSquash * 0.12;
-    sy *= 1 + this.stretch * 0.1; sx *= 1 - this.stretch * 0.06;
+    let anim = 'p_idle';
+    if (this.dashTime > 0) anim = 'p_dash';
+    else if (this.attackTime > 0) anim = `p_attack${this.attackStep || 1}`;
+    else if (this.shielding) anim = 'p_shield';
+    else if (!ground) anim = vy < 0 ? 'p_jump' : 'p_fall';
+    else if (Math.abs(vx) > 25) anim = 'p_run';
+
+    if (this.anims.currentAnim?.key !== anim) this.play(anim, true);
+
+    sy *= 1 - this.landSquash * 0.12;
+    sx *= 1 + this.landSquash * 0.08;
+    sy *= 1 + this.stretch * 0.08;
+    sx *= 1 - this.stretch * 0.05;
 
     this.setScale(sx, sy);
-    this.setRotation(rot);
+    this.setRotation(0);
     this.setFlipX(this.facing < 0);
+    this.setOrigin(this.facing < 0 ? 0.54 : 0.46, 0.95);
 
     // piscar com invulnerabilidade
     if (this.invuln > 0 && this.dashTime <= 0) this.setAlpha(Math.floor(this.invuln / 70) % 2 ? 0.35 : 1);

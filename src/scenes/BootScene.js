@@ -26,7 +26,7 @@ export class BootScene extends Phaser.Scene {
     // Retratos HD (recortados da ficha estilo Castlevania + retrato oficial do Hank)
     this.load.image('p_protagonista', 'assets/portraits/hd_protagonista.jpg');
     this.load.image('p_zaliel', 'assets/portraits/hd_zaliel.jpg');
-    this.load.image('p_maya', 'assets/portraits/maya.jpg');
+    this.load.image('p_maya', 'assets/portraits/hd_maya.jpg');
     this.load.image('p_maya_branca', 'assets/portraits/hd_maya.jpg');
     this.load.image('p_bibliotecaria', 'assets/portraits/hd_bibliotecaria.jpg');
     this.load.image('p_avo', 'assets/portraits/hd_avo.jpg');

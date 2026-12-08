@@ -1,5 +1,6 @@
 // Geração procedural de texturas no estilo gótico (cenários, efeitos, inimigos)
 import { W, H, TILE } from './constants.js';
+import { generatePlayerSpritesheet } from './playerSprites.js';
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -208,6 +209,7 @@ export function generateTextures(scene) {
   makeTilesets(scene);
   makeProps(scene);
   makeBackgrounds(scene);
+  generatePlayerSpritesheet(scene);
 }
 
 function makeTilesets(scene) {

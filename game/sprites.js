@@ -375,8 +375,23 @@ const PIXEL_SPRITES = (() => {
     return c;
   }
 
+  // Carrega sprites PNG 32-bit transparentes de alta definição
+  function loadPng(src) {
+    const img = new Image();
+    img.src = src;
+    return img;
+  }
+
   // Pré-gera todos os sprites
   return {
+    png: {
+      player: loadPng('assets/sprites/player.png'),
+      zaliel: loadPng('assets/sprites/zaliel.png'),
+      maya: loadPng('assets/sprites/maya.png'),
+      bibliotecaria: loadPng('assets/sprites/bibliotecaria.png'),
+      hank: loadPng('assets/sprites/hank.png'),
+      golem: loadPng('assets/sprites/golem.png')
+    },
     player: [
       buildSprite('p1', PLAYER_F1, PAL_PLAYER, 3),
       buildSprite('p2', PLAYER_F2, PAL_PLAYER, 3)

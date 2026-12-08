@@ -1089,13 +1089,19 @@
   }
 
   // ===== RENDERIZAÇÃO PIXEL ART =====
-  function drawPixelSprite(img, x, y, flipX = false, scale = 1, bob = 0) {
+  function getHdSprite(key) {
+    const img = PIXEL_SPRITES.png && PIXEL_SPRITES.png[key];
+    return (img && img.complete && img.naturalWidth > 0) ? img : null;
+  }
+
+  function drawPixelSprite(img, x, y, flipX = false, scale = 1, bob = 0, tilt = 0) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y + bob));
+    if (tilt) ctx.rotate(tilt);
     if (flipX) ctx.scale(-1, 1);
-    const w = img.width * scale;
-    const h = img.height * scale;
-    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    const w = Math.round((img.naturalWidth || img.width) * scale);
+    const h = Math.round((img.naturalHeight || img.height) * scale);
+    ctx.drawImage(img, Math.round(-w / 2), Math.round(-h / 2), w, h);
     ctx.restore();
   }
 
@@ -1179,17 +1185,18 @@
         // Sombra no chão
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.beginPath();
-        ctx.ellipse(npc.x, npc.y + 20, 16, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(npc.x, npc.y + 26, 18, 7, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        const spr = PIXEL_SPRITES[npc.id];
-        const bob = Math.sin(state.time * 3 + npc.x) * 1.5;
-        if (spr) drawPixelSprite(spr, npc.x, npc.y, false, 1.05, bob);
+        const hd = getHdSprite(npc.id);
+        const spr = hd || PIXEL_SPRITES[npc.id];
+        const bob = Math.sin(state.time * 3 + npc.x) * 1.8;
+        if (spr) drawPixelSprite(spr, npc.x, npc.y - (hd ? 12 : 0), false, hd ? 0.92 : 1.05, bob);
 
         ctx.fillStyle = '#f2ece4';
         ctx.font = 'bold 12px Segoe UI';
         ctx.textAlign = 'center';
-        ctx.fillText(npc.name, npc.x, npc.y - 34);
+        ctx.fillText(npc.name, npc.x, npc.y - (hd ? 56 : 34));
       });
 
       // Bancada de pedra negra da Bibliotecária (na frente dela)
@@ -1310,14 +1317,20 @@
       } else if (e.type === 'scribe') {
         drawPixelSprite(PIXEL_SPRITES.scribe, e.x, e.y, flip, 1.15);
       } else if (e.type === 'golem') {
-        drawPixelSprite(PIXEL_SPRITES.golem, e.x, e.y, flip, 1.15);
+        const hdGolem = getHdSprite('golem');
+        const gBob = Math.sin(state.time * 4 + e.x) * 2.5;
+        drawPixelSprite(hdGolem || PIXEL_SPRITES.golem, e.x, e.y - (hdGolem ? 10 : 0), flip, hdGolem ? 0.95 : 1.15, gBob);
       } else if (e.type === 'hank') {
+        const hdHank = getHdSprite('hank');
+        const hSpr = hdHank || PIXEL_SPRITES.hank[animFrame];
+        const hBob = Math.abs(Math.sin(state.time * 7)) * -4;
         ctx.save();
-        ctx.translate(e.x, e.y);
+        ctx.translate(Math.round(e.x), Math.round(e.y - (hdHank ? 14 : 0) + hBob));
         if (e.action === 'spin') ctx.rotate(state.time * 16);
-        const hSpr = PIXEL_SPRITES.hank[animFrame];
         if (flip && e.action !== 'spin') ctx.scale(-1, 1);
-        ctx.drawImage(hSpr, -hSpr.width / 2, -hSpr.height / 2);
+        const hw = Math.round((hSpr.naturalWidth || hSpr.width) * (hdHank ? 0.95 : 1));
+        const hh = Math.round((hSpr.naturalHeight || hSpr.height) * (hdHank ? 0.95 : 1));
+        ctx.drawImage(hSpr, Math.round(-hw / 2), Math.round(-hh / 2), hw, hh);
         ctx.restore();
       }
 
@@ -1344,7 +1357,7 @@
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
-    ctx.ellipse(player.x, player.y + 20, 15, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(player.x, player.y + 24, 16, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (player.invuln > 0 && Math.floor(state.time * 20) % 2 === 0) ctx.globalAlpha = 0.55;
@@ -1352,7 +1365,10 @@
       keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'];
     const pFrame = isMoving ? animFrame : 0;
     const pFlip = Math.cos(player.angle) < 0;
-    drawPixelSprite(PIXEL_SPRITES.player[pFrame], player.x, player.y, pFlip, 1.05);
+    const hdPlayer = getHdSprite('player');
+    const pBob = isMoving ? Math.abs(Math.sin(state.time * 14)) * -5 : Math.sin(state.time * 3) * 1.2;
+    const pTilt = isMoving ? Math.sin(state.time * 14) * 0.08 : 0;
+    drawPixelSprite(hdPlayer || PIXEL_SPRITES.player[pFrame], player.x, player.y - (hdPlayer ? 12 : 0), pFlip, hdPlayer ? 0.92 : 1.05, pBob, pTilt);
 
     if (player.shieldActive > 0) {
       ctx.beginPath();

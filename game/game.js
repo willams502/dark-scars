@@ -805,9 +805,11 @@
       }
     }
 
-    // Câmera suave
-    camera.x += (player.x - camera.x) * Math.min(1, dt * 8);
-    camera.y += (player.y - camera.y) * Math.min(1, dt * 8);
+    // Câmera suave travada nos limites da arena (evita faixa preta fora da sala)
+    const targetCamX = viewW >= ARENA.w ? ARENA.w / 2 : clamp(player.x, viewW / 2, ARENA.w - viewW / 2);
+    const targetCamY = viewH >= ARENA.h ? ARENA.h / 2 : clamp(player.y, viewH / 2, ARENA.h - viewH / 2);
+    camera.x += (targetCamX - camera.x) * Math.min(1, dt * 8);
+    camera.y += (targetCamY - camera.y) * Math.min(1, dt * 8);
     mouse.worldX = mouse.x - viewW / 2 + camera.x;
     mouse.worldY = mouse.y - viewH / 2 + camera.y;
 
